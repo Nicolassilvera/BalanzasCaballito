@@ -2,3 +2,12 @@
 .env
 .env.local
 .vercel
+
+# Fotos originales del celular (pesadas y con datos de ubicación): nunca se publican
+*.HEIC
+*.heic
+
+# Copias y scripts sueltos de uso único, fuera del sitio
+assets/img/logo-ns - copia.png
+convert_heic.py
+rebuild_testimonios.py
