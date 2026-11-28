@@ -1,6 +1,7 @@
 // Balanzas Caballito — visor 3D de la balanza (three.js r128, cargado a demanda).
 // El modelo se carga apenas abre la página, directo en el hero (sin dibujo previo).
-// Se gira arrastrando con el mouse o con el dedo; en celular, "Ver en grande" abre una ventana flotante.
+// Escritorio: se gira arrastrando con el mouse. Celular: en el hero gira solo (no se toca);
+// "Tocá para ver en 360°" abre la ventana flotante, donde sí se gira con el dedo.
 // Escala: 1 unidad = 20 cm. Las plataformas usan las medidas oficiales de data/productos.js;
 // mástil y tablero son iguales en los tres modelos, así la diferencia de tamaño se ve real.
 (function () {
@@ -77,13 +78,17 @@
   syncUI();
 
   // ---- motor 3D
-  function createViewer(host) {
+  function createViewer(host, interactive) {
     var THREE = window.THREE;
     var canvas = document.createElement('canvas');
-    canvas.className = 'v3d-canvas';
-    canvas.tabIndex = 0;
+    canvas.className = 'v3d-canvas' + (interactive ? '' : ' v3d-canvas--auto');
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'Vista 3D de la balanza. Arrastrá para girarla; con las flechas del teclado también gira.');
+    if (interactive) {
+      canvas.tabIndex = 0;
+      canvas.setAttribute('aria-label', 'Vista 3D de la balanza. Arrastrá para girarla; con las flechas del teclado también gira.');
+    } else {
+      canvas.setAttribute('aria-label', 'Vista 3D de la balanza girando sola.');
+    }
     var renderer;
     try {
       renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'default' });
@@ -279,13 +284,13 @@
     if (window.ResizeObserver) new ResizeObserver(resize).observe(host); else window.addEventListener('resize', resize);
     resize();
 
-    canvas.addEventListener('pointerdown', function (e) {
+    if (interactive) canvas.addEventListener('pointerdown', function (e) {
       dragging = true; lx = e.clientX; ly = e.clientY; vYaw = 0; lastTouch = performance.now();
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
       canvas.classList.add('is-drag', 'no-ring');
       if (hint) hint.classList.add('is-hidden');
     });
-    canvas.addEventListener('pointermove', function (e) {
+    if (interactive) canvas.addEventListener('pointermove', function (e) {
       if (!dragging) return;
       var dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
       var k = INLINE ? 0.009 : 0.011;
@@ -296,7 +301,7 @@
     function up() { dragging = false; canvas.classList.remove('is-drag'); lastTouch = performance.now(); }
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
-    canvas.addEventListener('keydown', function (e) {
+    if (interactive) canvas.addEventListener('keydown', function (e) {
       canvas.classList.remove('no-ring'); // con teclado sí se muestra el contorno de foco
       var used = true;
       if (e.key === 'ArrowLeft') yaw -= 0.3; else if (e.key === 'ArrowRight') yaw += 0.3;
@@ -349,17 +354,19 @@
   function bootInline() {
     if (!webglOK()) { failInline('Tu navegador no permite ver el 3D. Podés ver las fotos en cada ficha.'); return; }
     loadThree().then(function () {
-      var v = createViewer(stage);
+      var v = createViewer(stage, INLINE);
       if (!v) { failInline('Tu navegador no permite ver el 3D. Podés ver las fotos en cada ficha.'); return; }
       inlineViewer = v;
       viewers.push(v);
       root.classList.add('is-3d');
       if (bar) bar.hidden = false;
-      if (hint) {
-        if (!INLINE) hint.lastChild.textContent = 'Deslizá para girarla';
-        hint.hidden = false;
+      if (INLINE && hint) hint.hidden = false;
+      if (!INLINE && openBtn && modal) {
+        openBtn.hidden = false;
+        // en celular, tocar la balanza que gira también abre la ventana
+        root.classList.add('is-tap');
+        stage.addEventListener('click', function (e) { if (!e.target.closest('.v3d-open')) openModal(); });
       }
-      if (!INLINE && openBtn && modal) openBtn.hidden = false;
       if ('IntersectionObserver' in window) {
         new IntersectionObserver(function (en) { inlineSeen = en[0].isIntersecting; syncInline(); }).observe(stage);
       }
@@ -370,7 +377,7 @@
   // ---- celular: ventana flotante "Ver en grande"
   var mViewer = null, opener = null;
   function openModal() {
-    if (!modal) return;
+    if (!modal || isOpen) return;
     opener = document.activeElement;
     modal.hidden = false; isOpen = true; syncInline();
     document.documentElement.classList.add('v3d-lock');
@@ -382,7 +389,7 @@
     if (!webglOK()) { msg.textContent = 'Tu celular no permite ver el 3D. Podés ver las fotos en cada ficha.'; msg.hidden = false; return; }
     msg.textContent = 'Cargando 3D…'; msg.hidden = false;
     loadThree().then(function () {
-      mViewer = createViewer(mstage);
+      mViewer = createViewer(mstage, true);
       if (!mViewer) { msg.textContent = 'Tu celular no permite ver el 3D. Podés ver las fotos en cada ficha.'; return; }
       msg.hidden = true;
       viewers.push(mViewer);
