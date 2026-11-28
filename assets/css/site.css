@@ -128,10 +128,8 @@ h3{font-size:20px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
 .hero h1 .h1-2{color:var(--text-3)}
 .hero .lead{margin:24px 0 32px;max-width:36ch}
 .hero-small{margin-top:24px;font-size:14px;color:var(--text-3)}
-.hero-art{width:100%;height:auto}
 @media (max-width:900px){
   .hero .wrap{grid-template-columns:1fr;gap:28px;padding-top:40px;padding-bottom:48px}
-  .hero-art{max-width:460px;margin:0 auto}
 }
 @media (max-width:640px){.hero .row .btn{width:100%}}
 
@@ -523,11 +521,11 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 /* ===== visor 3D ===== */
 .v3d{position:relative;width:100%}
 .v3d-stage{position:relative;aspect-ratio:520/440;width:100%}
-.v3d-poster{position:absolute;inset:0;width:100%;height:100%;transition:opacity .6s}
+.v3d-load{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-size:14px;font-weight:600;color:var(--text-3);transition:opacity .5s}
 .v3d-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .7s;cursor:grab;touch-action:pan-y;outline:none}
 .v3d-canvas:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:var(--r-card)}
 .v3d-canvas.is-drag{cursor:grabbing}
-.v3d.is-3d .v3d-poster{opacity:0;pointer-events:none}
+.v3d.is-3d .v3d-load{opacity:0;pointer-events:none}
 .v3d.is-3d .v3d-canvas{opacity:1}
 .v3d-hint{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:var(--r-pill);background:rgba(255,255,255,.92);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--text-2);pointer-events:none;transition:opacity .4s}
 .v3d-hint[hidden]{display:none}
@@ -542,6 +540,7 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 .v3d-info{width:100%;font-family:var(--mono);font-size:13.5px;color:var(--text-3);order:3}
 .v3d-open{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 18px;border:0;border-radius:var(--r-pill);background:var(--ink);color:#fff;font-weight:700;font-size:15px;white-space:nowrap;cursor:pointer;box-shadow:0 12px 26px -12px rgba(23,25,28,.7);animation:bubble 2.4s ease-in-out infinite}
 .v3d-open[hidden]{display:none}
+.v3d.is-3d .v3d-open{left:auto;right:8px;bottom:8px;transform:none;animation:none;min-height:40px;padding:8px 14px;font-size:14px}
 .v3d-open .ico{color:var(--lcd)}
 @keyframes bubble{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-4px)}}
 

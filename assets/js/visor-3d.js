@@ -1,6 +1,6 @@
 // Balanzas Caballito — visor 3D de la balanza (three.js r128, cargado a demanda).
-// Escritorio: visor en el hero, se gira arrastrando con el mouse.
-// Celular: burbuja "Tocá para ver en 3D" que abre una ventana a pantalla completa; se gira con el dedo.
+// El modelo se carga apenas abre la página, directo en el hero (sin dibujo previo).
+// Se gira arrastrando con el mouse o con el dedo; en celular, "Ver en grande" abre una ventana flotante.
 // Escala: 1 unidad = 20 cm. Las plataformas usan las medidas oficiales de data/productos.js;
 // mástil y tablero son iguales en los tres modelos, así la diferencia de tamaño se ve real.
 (function () {
@@ -24,6 +24,7 @@
   var bar = root.querySelector('.v3d-bar');
   var hint = root.querySelector('.v3d-hint');
   var openBtn = root.querySelector('.v3d-open');
+  var loadMsg = root.querySelector('.v3d-load');
   var modal = document.getElementById('v3d-modal');
   var mstage = modal && modal.querySelector('.v3d-mstage');
   var current = '300';
@@ -341,28 +342,37 @@
     };
   }
 
-  // ---- escritorio: visor dentro del hero
+  // ---- visor dentro del hero (todos los dispositivos)
+  var inlineViewer = null, inlineSeen = true, isOpen = false;
+  function syncInline() { if (inlineViewer) inlineViewer.setVisible(inlineSeen && !isOpen); }
+  function failInline(txt) { if (loadMsg) loadMsg.textContent = txt; }
   function bootInline() {
-    if (!webglOK()) return;
+    if (!webglOK()) { failInline('Tu navegador no permite ver el 3D. Podés ver las fotos en cada ficha.'); return; }
     loadThree().then(function () {
       var v = createViewer(stage);
-      if (!v) return;
+      if (!v) { failInline('Tu navegador no permite ver el 3D. Podés ver las fotos en cada ficha.'); return; }
+      inlineViewer = v;
       viewers.push(v);
       root.classList.add('is-3d');
       if (bar) bar.hidden = false;
-      if (hint) hint.hidden = false;
+      if (hint) {
+        if (!INLINE) hint.lastChild.textContent = 'Deslizá para girarla';
+        hint.hidden = false;
+      }
+      if (!INLINE && openBtn && modal) openBtn.hidden = false;
       if ('IntersectionObserver' in window) {
-        new IntersectionObserver(function (en) { v.setVisible(en[0].isIntersecting); }).observe(stage);
-      } else v.setVisible(true);
-    }).catch(function () { /* sin red o sin CDN: queda el dibujo */ });
+        new IntersectionObserver(function (en) { inlineSeen = en[0].isIntersecting; syncInline(); }).observe(stage);
+      }
+      syncInline();
+    }).catch(function () { failInline('No se pudo cargar el 3D. Revisá la conexión y recargá la página.'); });
   }
 
-  // ---- celular: burbuja + ventana emergente
-  var mViewer = null, isOpen = false, opener = null;
+  // ---- celular: ventana flotante "Ver en grande"
+  var mViewer = null, opener = null;
   function openModal() {
     if (!modal) return;
     opener = document.activeElement;
-    modal.hidden = false; isOpen = true;
+    modal.hidden = false; isOpen = true; syncInline();
     document.documentElement.classList.add('v3d-lock');
     try { history.pushState({ v3d: 1 }, ''); } catch (e) { /* sin historial */ }
     modal.querySelector('.v3d-x').focus();
@@ -385,6 +395,7 @@
     isOpen = false; modal.hidden = true;
     document.documentElement.classList.remove('v3d-lock');
     if (mViewer) mViewer.setVisible(false);
+    syncInline();
     if (opener && opener.focus) opener.focus();
   }
   function closeModal() {
@@ -405,14 +416,7 @@
       a.addEventListener('click', function () { isOpen = false; document.documentElement.classList.remove('v3d-lock'); });
     });
   }
+  if (openBtn) openBtn.addEventListener('click', openModal);
 
-  if (INLINE) {
-    var go = function () {
-      if ('requestIdleCallback' in window) requestIdleCallback(bootInline, { timeout: 2500 }); else setTimeout(bootInline, 1200);
-    };
-    if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
-  } else if (openBtn) {
-    openBtn.hidden = false;
-    openBtn.addEventListener('click', openModal);
-  }
+  bootInline();
 })();
